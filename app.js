@@ -218,7 +218,8 @@
       }, 450);
     }
 
-    launcher.addEventListener('click', open);
+    const clickSound = new Audio('assets/mouse-click.mp3');
+    launcher.addEventListener('click', () => { clickSound.currentTime = 0; clickSound.play().catch(() => {}); open(); });
     return {
       finish,
       start() {
@@ -271,7 +272,9 @@
 
     function finish() {
       clearTimeout(timer);
-      caret?.classList.remove('is-leading', 'is-caret', 'is-paused');
+      // Leave the cursor blinking after the last character once the introduction is done.
+      caret?.classList.remove('is-leading');
+      caret?.classList.add('is-caret', 'is-paused');
       tracks.flat().forEach((character) => character.classList.add('is-visible'));
       heroTerminal.start();
     }
@@ -444,7 +447,7 @@
 
   document.querySelector('#return-to-top')?.addEventListener('click', () => {
     clearSectionHash();
-    window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   });
 
   window.addEventListener('scroll', requestUpdate, { passive: true });
@@ -458,4 +461,124 @@
   }
   document.fonts?.ready.then(measure);
   measure();
+
+  // Tilt the book toward the pointer while it hovers, then settle back to its resting angle.
+  document.querySelectorAll('.book3d').forEach((book) => {
+    let frame = 0;
+    book.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = book.getBoundingClientRect();
+        const x = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+        const y = Math.min(Math.max((event.clientY - rect.top) / rect.height, 0), 1);
+        const ry = (x - 0.5) * 70 - 6;
+        const rx = (0.5 - y) * 32;
+        book.classList.add('is-tilting');
+        book.style.setProperty('--ry', `${ry}deg`);
+        book.style.setProperty('--rx', `${rx}deg`);
+        book.style.setProperty('--gx', `${x * 100}%`);
+        book.style.setProperty('--gy', `${y * 100}%`);
+        book.style.setProperty('--glare', '1');
+        // Light comes from the upper left: the cover dims as it turns away and the floor shadow slides opposite.
+        book.style.setProperty('--shade', `${Math.min(Math.max((ry + 12) / 70, 0), 0.45) + Math.abs(rx) / 160}`);
+        book.style.setProperty('--sx', `${-ry * 0.3}px`);
+        book.style.setProperty('--lift', '-5px');
+        book.style.setProperty('--floor', '0.7');
+      });
+    });
+    book.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(frame);
+      book.classList.remove('is-tilting');
+      ['--ry', '--rx', '--gx', '--gy', '--glare', '--shade', '--sx', '--lift', '--floor'].forEach(name => book.style.removeProperty(name));
+    });
+  });
+
+  // A few pixels drift through the space around the timeline card, fading in and out like distant dust.
+  document.querySelectorAll('.space-particles').forEach((spaceLayer) => {
+    const spaceCard = document.querySelector(spaceLayer.dataset.card);
+    if (!spaceCard) return;
+    const section = spaceLayer.parentElement;
+    const motes = [];
+    let width = 0;
+    let height = 0;
+    let card = null;
+    let last = 0;
+    let animationFrame = 0;
+
+    // Pick a point in the section that is not under the card.
+    const placeOutsideCard = (mote) => {
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        const inside = x > card.left - 6 && x < card.right + 6 && y > card.top - 6 && y < card.bottom + 6;
+        if (!inside) { mote.x = x; mote.y = y; return; }
+      }
+      mote.x = Math.random() < 0.5 ? Math.random() * Math.max(card.left, 1) : card.right + Math.random() * Math.max(width - card.right, 1);
+      mote.y = Math.random() * height;
+    };
+
+    const spawn = (mote, initial) => {
+      const size = 2 + Math.floor(Math.random() * 3);
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 4 + Math.random() * 9;
+      mote.el.style.width = mote.el.style.height = `${size}px`;
+      mote.vx = Math.cos(angle) * speed;
+      mote.vy = Math.sin(angle) * speed - 3;
+      mote.life = 7000 + Math.random() * 7000;
+      mote.age = initial ? Math.random() * mote.life : 0;
+      mote.peak = 0.5 + Math.random() * 0.25;
+      placeOutsideCard(mote);
+    };
+
+    const measure = () => {
+      const box = section.getBoundingClientRect();
+      const inner = spaceCard.getBoundingClientRect();
+      width = box.width;
+      height = box.height;
+      card = { left: inner.left - box.left, right: inner.right - box.left, top: inner.top - box.top, bottom: inner.bottom - box.top };
+      // About one pixel per 5,500px² of open space (roughly 50-60 per screen).
+      const open = Math.max(width * height - (card.right - card.left) * (card.bottom - card.top), 0);
+      const target = Math.max(30, Math.min(450, Math.round(open / 5500)));
+      while (motes.length < target) {
+        const mote = { el: document.createElement('span') };
+        spaceLayer.append(mote.el);
+        spawn(mote, true);
+        motes.push(mote);
+      }
+      while (motes.length > target) motes.pop().el.remove();
+    };
+
+    const step = (now) => {
+      const delta = Math.min(now - (last || now), 50);
+      last = now;
+      for (const mote of motes) {
+        mote.age += delta;
+        if (mote.age >= mote.life) spawn(mote, false);
+        mote.x += mote.vx * delta / 1000;
+        mote.y += mote.vy * delta / 1000;
+        const progress = mote.age / mote.life;
+        mote.el.style.opacity = (Math.sin(progress * Math.PI) * mote.peak).toFixed(3);
+        mote.el.style.transform = `translate3d(${mote.x.toFixed(1)}px, ${mote.y.toFixed(1)}px, 0)`;
+      }
+      animationFrame = requestAnimationFrame(step);
+    };
+
+    new ResizeObserver(measure).observe(section);
+    measure();
+    if ('IntersectionObserver' in window) {
+      // Freeze offscreen particles and resume from the same positions when the section returns.
+      new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          if (!animationFrame) animationFrame = requestAnimationFrame(step);
+        } else {
+          cancelAnimationFrame(animationFrame);
+          animationFrame = 0;
+          last = 0;
+        }
+      }).observe(section);
+    } else {
+      animationFrame = requestAnimationFrame(step);
+    }
+  });
 })();

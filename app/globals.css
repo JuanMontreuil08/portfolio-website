@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf9f5; /* Anthropic Ivory Canvas */
+  --foreground: #141413;
+
+  /* Vertical guide lines, same rhythm and alignment as the reference grid */
+  --grid: 24px;
+  --grid-major: calc(var(--grid) * 4); /* 96px between lines */
+  --cols: 24; /* centered sheet width in grid cells */
+  --gutter: 20px;
+  --sheet-width: min(
+    calc(var(--grid) * var(--cols)),
+    round(down, 100vw - 2 * var(--gutter), var(--grid))
+  );
+  --line: 1px;
+  --line-color: #a6b168;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+body {
+  color: var(--foreground);
+  background-color: var(--background);
+  /* In background-position, 50% resolves to (box - tile) / 2; adding half a
+     tile gives the page center, then shift half a sheet so a line sits on the
+     sheet's left edge. */
+  --paper-x: calc(
+    round(down, 50%, 1px) + var(--grid-major) / 2 - var(--sheet-width) / 2
+  );
+  background-image: linear-gradient(
+    90deg,
+    var(--line-color) var(--line),
+    transparent var(--line)
+  );
+  background-size: var(--grid-major) var(--grid-major);
+  background-position: var(--paper-x) 0;
+}

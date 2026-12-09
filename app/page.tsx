@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Communities } from "./communities";
 import { ProjectsRow } from "./projects-row";
 import { Social } from "./social";
 import { Typewriter } from "./typewriter";
@@ -64,6 +65,7 @@ export default function Home() {
             <p className="location">Lima, Peru</p>
           </div>
         </div>
+        <Communities />
       </header>
 
       <section className="page-section prose" aria-label="Introduction">

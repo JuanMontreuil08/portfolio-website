@@ -108,6 +108,83 @@ body {
   color: var(--ink-soft);
 }
 
+/* Header row: identity on the left, communities on the right */
+.sheet-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+/* Communities (see app/communities.tsx): starts level with the top of the
+   portrait, right edge in line with the intro text. Hidden while the intro
+   types; once it ends, after a short pause, the label and then each logo
+   fade in and rise slightly, one after another. */
+.communities {
+  --appear-pause: 0.4s;
+  --appear-dur: 0.7s;
+  --appear-step: 0.18s;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+  padding-right: var(--grid-inset);
+  line-height: var(--leading);
+}
+
+#communities-label,
+.community-list > li {
+  transition:
+    opacity var(--appear-dur) var(--ease-out) var(--appear-delay, 0s),
+    translate var(--appear-dur) var(--ease-out) var(--appear-delay, 0s),
+    visibility 0s linear var(--appear-delay, 0s);
+}
+
+#communities-label {
+  --appear-delay: var(--appear-pause);
+}
+
+.community-list > li:nth-child(1) {
+  --appear-delay: calc(var(--appear-pause) + var(--appear-step));
+}
+
+.community-list > li:nth-child(2) {
+  --appear-delay: calc(var(--appear-pause) + var(--appear-step) * 2);
+}
+
+.sheet:has(.typewriter.is-typing) :is(#communities-label, .community-list > li) {
+  opacity: 0;
+  translate: 0 6px;
+  visibility: hidden;
+  transition: none;
+}
+
+.community-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.community-link {
+  display: block;
+  color: var(--ink);
+}
+
+.community-logo {
+  display: block;
+  height: 32px;
+  width: auto;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.community-link:hover .community-logo,
+.community-link:focus-visible .community-logo {
+  transform: scale(1.1);
+}
+
+.community-link:focus-visible {
+  outline: none;
+}
+
 .coin {
   position: relative;
   display: block;

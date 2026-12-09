@@ -1,41 +1,104 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f5; /* Anthropic Ivory Canvas */
-  --foreground: #141413;
+  /* Grass green chosen for the redesign. Not an official Wimbledon colour
+     (Wimbledon publishes no hex for its court). Flat, no texture. */
+  --grass: #adba5e;
+  /* Wimbledon white, kept for later use */
+  --wimbledon-white: #e7e5d7;
+  /* Purple, for text */
+  --purple: #4e2c58;
 
-  /* Vertical guide lines, same rhythm and alignment as the reference grid */
+  --background: var(--grass);
+  --foreground: var(--purple);
+  --ink: var(--purple);
+
+  /* Layout and type rhythm, same values as the reference (madisonho.com) */
   --grid: 24px;
-  --grid-major: calc(var(--grid) * 4); /* 96px between lines */
-  --cols: 24; /* centered sheet width in grid cells */
+  --cols: 24; /* sheet width in grid cells: 576px */
   --gutter: 20px;
   --sheet-width: min(
     calc(var(--grid) * var(--cols)),
     round(down, 100vw - 2 * var(--gutter), var(--grid))
   );
-  --line: 1px;
-  --line-color: #a6b168;
+  --sheet-top: calc(var(--grid) * 4);
+  --space-section: calc(var(--grid) * 2);
+  --grid-inset: 4px;
+  --leading: var(--grid);
+  --text-prose: 16px;
+  --line-pen: 1.4px;
+  --dur: 0.24s;
+  --dur-type: 5s;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-grass: var(--grass);
+  --color-wimbledon-white: var(--wimbledon-white);
+  --color-purple: var(--purple);
+  --font-hand: var(--font-architect), "Comic Sans MS", cursive;
+  --font-mono: var(--font-plex-mono), "SFMono-Regular", Consolas, Menlo,
+    monospace;
 }
 
 body {
   color: var(--foreground);
   background-color: var(--background);
-  /* In background-position, 50% resolves to (box - tile) / 2; adding half a
-     tile gives the page center, then shift half a sheet so a line sits on the
-     sheet's left edge. */
-  --paper-x: calc(
-    round(down, 50%, 1px) + var(--grid-major) / 2 - var(--sheet-width) / 2
-  );
-  background-image: linear-gradient(
-    90deg,
-    var(--line-color) var(--line),
-    transparent var(--line)
-  );
-  background-size: var(--grid-major) var(--grid-major);
-  background-position: var(--paper-x) 0;
+}
+
+/* Centered sheet, as in the reference. The top padding leaves room for the
+   header row (avatar and name, 4 grid cells tall) that will sit above the
+   intro, so the text starts where the reference's does. */
+.sheet {
+  width: var(--sheet-width);
+  margin-inline: auto;
+  padding-block: calc(var(--sheet-top) + var(--grid) * 4)
+    var(--space-section);
+}
+
+.page-section {
+  margin-top: var(--space-section);
+}
+
+.prose {
+  display: grid;
+  gap: var(--grid);
+  padding-inline: var(--grid-inset);
+  font-family: var(--font-hand);
+  font-size: var(--text-prose);
+  line-height: var(--leading);
+  color: var(--ink);
+}
+
+.prose p {
+  text-align: justify;
+}
+
+/* Typewriter: see app/typewriter.tsx */
+.typewriter {
+  position: relative;
+}
+
+.typewriter-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--line-pen);
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.typewriter.is-typing .typewriter-caret {
+  opacity: 1;
+}
+
+.typewriter.is-typed .typewriter-caret {
+  transition: opacity var(--dur) ease;
+}
+
+::highlight(untyped) {
+  color: transparent;
+  text-decoration-color: transparent;
 }

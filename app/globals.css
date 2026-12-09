@@ -29,6 +29,7 @@
   --line-pen: 1.4px;
   --line-hair: 1px;
   --line-bold: 0.6px;
+  --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --dur-fast: 0.18s;
@@ -45,6 +46,8 @@
   --cloud-y: -2px;
   --table-line: var(--wimbledon-white); /* row lines and dotted leaders */
   --row-highlight: color-mix(in srgb, var(--wimbledon-white) 22%, transparent);
+  /* Intro links: solid Wimbledon white, like a highlighter */
+  --link-highlight: var(--wimbledon-white);
   --ink-soft: color-mix(in srgb, var(--ink) 78%, transparent);
   --ink-faint: color-mix(in srgb, var(--ink) 45%, transparent);
   --coin-span: calc(var(--grid) * 4); /* 96px */
@@ -163,12 +166,53 @@ body {
   text-align: justify;
 }
 
+/* Links in the intro, as in the reference: a faint underline; on hover the
+   underline darkens, the words get bolder and a light fill appears (the same
+   fill as the table rows) */
+.prose a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 3px;
+  transition:
+    text-decoration-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.prose a:hover,
+.prose a:focus-visible {
+  text-decoration-color: var(--ink);
+  background: var(--link-highlight);
+  -webkit-text-stroke: var(--line-bold) currentColor;
+  outline: none;
+}
+
+@media (hover: none) {
+  .prose a:active {
+    text-decoration-color: var(--ink);
+    background: var(--link-highlight);
+  }
+}
+
+@media (pointer: coarse) {
+  .prose a {
+    padding: var(--space-1);
+    margin-inline: calc(-1 * var(--space-1));
+    box-decoration-break: clone;
+  }
+}
+
 /* Sections table ("legend"), same structure as the reference: number, name,
    dotted leader, detail. Row lines and leaders in Wimbledon white, like the
    portrait rings; text in the intro's ink, IBM Plex Mono 12px as in the
    reference. */
 .legend {
   list-style: none;
+}
+
+/* The closing line belongs to the last row, so it moves with the rows when
+   they bounce after Projects closes */
+.legend > li:last-child {
   box-shadow: 0 var(--line-hair) 0 var(--table-line);
 }
 
@@ -285,6 +329,232 @@ body {
     grid-column: 2;
     padding: 0 var(--grid-inset);
     text-align: left;
+  }
+}
+
+/* Projects: expandable row (see app/projects-row.tsx).
+   Open: the gap opens on a soft spring while two white vertical lines draw
+   down from the row, framing the space down to the next row's line.
+   Close: the gap closes with the lines still framing it, then the rows below
+   settle with a small spring bounce. Everything starts on the click. */
+/* On the whole sheet, so the rows and links below can read these timings */
+.sheet {
+  /* Project thumbnails keep their shape: vertical 9:16, horizontal 11:7 */
+  --thumb-v-w: 54px;
+  --thumb-v-h: 96px;
+  --thumb-h-w: 120px;
+  --thumb-h-h: 76px;
+  /* Open height: padding + 3 vertical + 2 horizontal projects + 4 gaps */
+  --projects-box: calc(
+    var(--grid) * 2 + var(--thumb-v-h) * 3 + var(--thumb-h-h) * 2 +
+      var(--grid) * 4
+  );
+  --dur-open: 0.32s;
+  --dur-close: 0.24s;
+  --dur-settle: 0.45s;
+  --ease-spring-soft: linear(
+    0, 0.028, 0.098, 0.194, 0.303, 0.415, 0.524, 0.625, 0.715, 0.793, 0.858,
+    0.911, 0.952, 0.983, 1.006, 1.022, 1.032, 1.037, 1.038, 1.038, 1.035, 1.031,
+    1.027, 1.023, 1.019, 1.015, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1
+  );
+}
+
+.legend-projects {
+  position: relative;
+}
+
+button.legend-row {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Opening space: height 0 -> the box's fixed height. A pixel height can go
+   past its end value, so the spring's small overshoot shows, and the
+   transition ends when the motion does. */
+.legend-panel {
+  height: 0;
+  overflow: hidden;
+  transition: height var(--dur-close) cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+.legend-projects[data-state="open"] .legend-panel {
+  height: var(--projects-box);
+  transition: height var(--dur-open) var(--ease-spring-soft);
+}
+
+/* Projects inside the frame, aligned with the names column of the table */
+.legend-box {
+  display: grid;
+  gap: var(--grid);
+  height: var(--projects-box);
+  padding: var(--grid) var(--grid) var(--grid)
+    calc(var(--tag-span) + var(--grid-inset));
+  list-style: none;
+}
+
+.project {
+  display: grid;
+  /* The text sits right beside each thumbnail, whatever its shape */
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--grid);
+  align-items: start;
+}
+
+/* Thumbnail frame with the same two white rings as the portrait coin: a
+   hairline 6px out and a dashed one 2px out */
+.project-frame {
+  --thumb-radius: 3px;
+  position: relative;
+  display: block;
+}
+
+.project-frame.is-vertical {
+  width: var(--thumb-v-w);
+  height: var(--thumb-v-h);
+}
+
+.project-frame.is-horizontal {
+  width: var(--thumb-h-w);
+  height: var(--thumb-h-h);
+}
+
+.project-frame::before,
+.project-frame::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--coin-ring));
+  border: var(--line-hair) solid var(--coin-ring-color);
+  border-radius: calc(var(--thumb-radius) + var(--coin-ring));
+  pointer-events: none;
+}
+
+.project-frame::after {
+  inset: -2px;
+  border-style: dashed;
+  border-radius: calc(var(--thumb-radius) + 2px);
+}
+
+.project-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--thumb-radius);
+  background: var(--ink-faint);
+}
+
+.project-title {
+  font-family: var(--font-mono);
+  font-size: var(--text-table);
+  font-weight: 600;
+  line-height: var(--leading);
+  color: var(--ink);
+}
+
+/* Two lines at most */
+.project-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-family: var(--font-hand);
+  font-size: var(--text-name);
+  line-height: var(--leading);
+  color: var(--ink-soft);
+}
+
+/* The two vertical lines, at the row's left and right edges */
+.legend-projects::before,
+.legend-projects::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--line-hair);
+  background: var(--table-line);
+  transform: scaleY(0);
+  transform-origin: top;
+  pointer-events: none;
+  /* On close the lines stay and shrink with the closing gap (they span the
+     whole row), and only vanish once it has closed */
+  transition: transform 0s var(--dur-close);
+}
+
+.legend-projects::before {
+  left: 0;
+}
+
+.legend-projects::after {
+  right: 0;
+}
+
+.legend-projects[data-state="open"]::before,
+.legend-projects[data-state="open"]::after {
+  transform: scaleY(1);
+  transition: transform var(--dur-open) var(--ease-out);
+}
+
+/* Spring bounce of everything below, after the gap has closed */
+.legend-projects[data-state="closed"] ~ li,
+.sheet:has(.legend-projects[data-state="closed"]) .sheet-sign {
+  animation: rows-settle var(--dur-settle) linear var(--dur-close);
+}
+
+/* Damped spring: keeps the upward motion of the closing rows, overshoots a
+   few pixels and settles */
+@keyframes rows-settle {
+  0% {
+    translate: 0 0;
+  }
+  5% {
+    translate: 0 -3.8px;
+  }
+  10% {
+    translate: 0 -5.6px;
+  }
+  15% {
+    translate: 0 -5.5px;
+  }
+  20% {
+    translate: 0 -4px;
+  }
+  25% {
+    translate: 0 -2px;
+  }
+  30% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 0 1.4px;
+  }
+  40% {
+    translate: 0 2.1px;
+  }
+  45% {
+    translate: 0 2px;
+  }
+  50% {
+    translate: 0 1.5px;
+  }
+  55% {
+    translate: 0 0.7px;
+  }
+  60% {
+    translate: 0 0;
+  }
+  70% {
+    translate: 0 -0.8px;
+  }
+  80% {
+    translate: 0 -0.6px;
+  }
+  90% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 0;
   }
 }
 

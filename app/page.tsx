@@ -1,9 +1,18 @@
 import Image from "next/image";
+import { ProjectsRow } from "./projects-row";
 import { Social } from "./social";
 import { Typewriter } from "./typewriter";
 
-// Sections table, in this order. `current` draws the name bolder, like the
-// reference's current row. Year ranges use an en dash.
+// Shared by the intro links and the table rows
+const urls = {
+  adara: "https://www.heyadara.com/",
+  mibanco: "https://www.mibanco.com.pe/mibanco-por-whatsapp",
+  rappi: "https://www.ycombinator.com/companies/rappi",
+};
+
+// Sections table rows after Projects (which is its own expandable row, see
+// app/projects-row.tsx). `current` draws the name bolder, like the reference's
+// current row. Year ranges use an en dash.
 // A row with `href` is a link that opens in a new tab, as in the reference.
 type Section = {
   name: string;
@@ -14,24 +23,23 @@ type Section = {
 };
 
 const sections: Section[] = [
-  { name: "Projects", current: true },
   {
     name: "Adara",
     role: "CTO",
     years: "2026",
-    href: "https://www.heyadara.com/",
+    href: urls.adara,
   },
   {
     name: "Mibanco",
     role: "Data Engineering",
     years: "2026",
-    href: "https://www.mibanco.com.pe/mibanco-por-whatsapp",
+    href: urls.mibanco,
   },
   {
     name: "Rappi",
     role: "Growth",
     years: "2022\u20132024",
-    href: "https://www.ycombinator.com/companies/rappi",
+    href: urls.rappi,
   },
 ];
 
@@ -62,12 +70,21 @@ export default function Home() {
         <Typewriter>
           <p>
             Hi! I&apos;m an AI engineer experienced in building data
-            infrastructure and agentic workflows. Now, I&apos;m building Adara,
-            a voice-first Notion: create docs, sheets and workflows just by
-            speaking. Most recently, I worked on the core AI team behind
-            Mibanco por WhatsApp, and on the Growth team at Rappi (YC&nbsp;W16).
-            You can find me playing football and tennis, running, traveling the
-            world, tokenmaxxing, and exploring physical AI.
+            infrastructure and agentic workflows. Now, I&apos;m building{" "}
+            <a href={urls.adara} target="_blank" rel="noopener noreferrer">
+              Adara
+            </a>
+            , a voice-first Notion: create docs, sheets and workflows just by
+            speaking. Most recently, I worked on the core AI team behind{" "}
+            <a href={urls.mibanco} target="_blank" rel="noopener noreferrer">
+              Mibanco por WhatsApp
+            </a>
+            , and on the Growth team at{" "}
+            <a href={urls.rappi} target="_blank" rel="noopener noreferrer">
+              Rappi
+            </a>{" "}
+            (YC&nbsp;W16). You can find me playing football and tennis, running,
+            traveling the world, tokenmaxxing, and exploring physical AI.
           </p>
         </Typewriter>
       </section>
@@ -77,13 +94,14 @@ export default function Home() {
           Sections
         </h2>
         <ol className="legend">
+          <ProjectsRow tag="01" />
           {sections.map(({ name, current, role, years, href }, i) => {
             const className = current ? "legend-row is-current" : "legend-row";
             const detail = role && years ? `${role}, ${years}` : undefined;
             const cells = (
               <>
                 <span className="legend-tag" aria-hidden="true">
-                  {String(i + 1).padStart(2, "0")}
+                  {String(i + 2).padStart(2, "0")}
                 </span>
                 <span className="legend-org">
                   <span className="legend-name">{name}</span>

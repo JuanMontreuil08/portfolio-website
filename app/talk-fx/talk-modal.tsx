@@ -1,22 +1,27 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Face } from "./face";
 import type { PageTransition } from "./transition";
 
 /*
- * "Talk with me" modal. Clicking the note runs Eleven v4's scene change
+ * "Talk with me" modal. Clicking the note starts the welcome (an Eleven v4
+ * voice, inside the face video) and runs Eleven v4's scene change
  * (./transition.ts, Three.js): a snapshot of the page (html-to-image) gives
- * way to the modal's green through a circle that opens from the middle with
- * a fisheye, while ripples go out from the middle of the screen (where the
- * face will be). Then the modal opens on that same green. Closing (the X, or
- * Escape) runs the same change back. With reduced motion, or without
- * WebGL, the modal simply opens and closes.
+ * way to the talking face (./face.ts) through a circle that opens from the
+ * middle with a strong fisheye, while the face flies in from the back. Then
+ * the modal opens and the same canvas, moved into it, keeps drawing the face.
+ * Closing (the X, or Escape) runs the change back. With reduced motion, or
+ * without WebGL, the modal simply opens and closes, and only the voice plays.
  *
- * When the pointer or focus reaches the note, WebGL is set up and the fonts
- * for the snapshot are embedded ahead, so the click starts almost at once.
+ * When the pointer or focus reaches the note, WebGL is set up, the video
+ * starts loading and the fonts for the snapshot are embedded ahead, so the
+ * click starts almost at once.
  */
-const OPEN_MS = 950;
-const CLOSE_MS = 800;
+const CHANGE_MS = 600; // Eleven's transition duration, both ways
+const READY_MS = 3000; // longest wait for the video before opening anyway
+const WELCOME = "/talk/welcome.mp4";
+const COLORS = "/talk/colors.jpg";
 
 const rgb = (css: string): [number, number, number] => {
   const [r, g, b] = css.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
@@ -40,7 +45,14 @@ export function TalkModal() {
     canvas.className = "talk-wave";
     canvas.setAttribute("aria-hidden", "true");
     document.body.append(canvas);
-    let fx: PageTransition | null | undefined;
+    // The face video carries the voice; it plays even with no face drawn
+    const video = document.createElement("video");
+    video.playsInline = true;
+    video.preload = "auto"; // a play() paused at once may not load a frame by itself
+    let audio: { ctx: AudioContext; analyser: AnalyserNode; data: Float32Array<ArrayBuffer> } | null =
+      null;
+    let gl: { fx: PageTransition; face: Face } | null | undefined;
+    let raf = 0;
     let fonts: Promise<string> | null = null;
     let waved = false; // the open ran the transition, so the close can too
     let busy = false;
@@ -73,50 +85,134 @@ export function TalkModal() {
       return image && { image, rect };
     };
 
-    const transition = async () => {
-      if (fx !== undefined) return fx;
-      const { createPageTransition } = await import("./transition");
-      const style = getComputedStyle(document.body);
-      fx = createPageTransition(canvas, { bg: rgb(style.backgroundColor) });
-      return fx;
+    const load = () => {
+      if (!video.src) video.src = WELCOME;
     };
+
+    const stage = async () => {
+      if (gl !== undefined) return gl;
+      const [{ createPageTransition }, { createFace }] = await Promise.all([
+        import("./transition"),
+        import("./face"),
+      ]);
+      const bg = rgb(getComputedStyle(document.body).backgroundColor);
+      const fx = createPageTransition(canvas, { bg });
+      gl = fx && { fx, face: createFace(fx.renderer, video, COLORS, level, bg) };
+      return gl;
+    };
+
+    // Sound may only be allowed from the click, so the video and the audio
+    // context are unlocked there, before any await
+    const unlock = () => {
+      load();
+      if (!audio) {
+        try {
+          const ctx = new AudioContext();
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 1024;
+          ctx.createMediaElementSource(video).connect(analyser);
+          analyser.connect(ctx.destination);
+          audio = { ctx, analyser, data: new Float32Array(analyser.fftSize) };
+        } catch {
+          // no level for the rings; the video still plays its sound
+        }
+      }
+      void audio?.ctx.resume();
+      void video.play().catch(() => {});
+      video.pause();
+    };
+
+    const ready = () =>
+      video.readyState >= 2 || video.error
+        ? null
+        : new Promise((done) => {
+            // canplay, not loadeddata: once the welcome has ended, playing it
+            // again seeks back and the frame is only ready again after that
+            video.addEventListener("canplay", done, { once: true });
+            video.addEventListener("error", done, { once: true });
+            setTimeout(done, READY_MS);
+          });
+
+    // The welcome starts as the face comes on screen
+    const speak = () => {
+      video.currentTime = 0;
+      void video.play().catch(() => {});
+    };
+
+    // Loudness of the voice (RMS), which sets off the face's rings
+    const level = () => {
+      if (!audio) return 0;
+      audio.analyser.getFloatTimeDomainData(audio.data);
+      let sum = 0;
+      for (const v of audio.data) sum += v * v;
+      return Math.sqrt(sum / audio.data.length);
+    };
+
+    const live = () => {
+      gl?.face.render(null);
+      raf = requestAnimationFrame(live);
+    };
+    const onResize = () => gl?.fx.renderer.setSize(innerWidth, innerHeight);
 
     const open = async () => {
       if (busy || dialog.open) return;
       busy = true;
-      const [page, gl] = still ? [null, null] : await Promise.all([snapshot(), transition()]);
-      waved = Boolean(page && gl);
-      if (page && gl) {
-        gl.setPage(page.image, page.rect);
-        document.documentElement.classList.add("is-talk-wave");
-        await gl.play({ to: "modal", duration: OPEN_MS });
+      unlock();
+      try {
+        const [page, stg] = still
+          ? [null, null]
+          : await Promise.all([snapshot(), stage().catch(() => null), ready()]);
+        waved = Boolean(page && stg);
+        if (page && stg) {
+          stg.fx.setPage(page.image, page.rect);
+          document.documentElement.classList.add("is-talk-wave");
+          speak();
+          stg.face.show(true);
+          await stg.fx.play({ to: "modal", scene: stg.face.render, duration: CHANGE_MS });
+        }
+        dialog.showModal();
+        if (!waved) {
+          speak();
+          stg?.face.show(true);
+        }
+        if (stg) {
+          dialog.prepend(canvas); // the top layer hides anything outside the dialog
+          onResize();
+          live();
+        }
+      } finally {
+        document.documentElement.classList.remove("is-talk-wave");
+        busy = false;
       }
-      dialog.showModal();
-      document.documentElement.classList.remove("is-talk-wave");
-      busy = false;
     };
 
     const shut = async () => {
       if (busy || !dialog.open) return;
       busy = true;
-      const gl = waved ? fx : null;
-      if (gl) {
-        document.documentElement.classList.add("is-talk-wave");
-        dialog.close();
-        await gl.play({ to: "page", duration: CLOSE_MS });
-        document.documentElement.classList.remove("is-talk-wave");
-      } else {
-        dialog.close();
-      }
+      cancelAnimationFrame(raf);
+      video.pause();
+      const stg = waved ? gl : null;
       waved = false;
-      button.focus({ preventScroll: true });
-      busy = false;
+      try {
+        if (stg) document.documentElement.classList.add("is-talk-wave");
+        document.body.append(canvas);
+        dialog.close();
+        if (stg) {
+          stg.face.show(false);
+          await stg.fx.play({ to: "page", scene: stg.face.render, duration: CHANGE_MS });
+        }
+      } finally {
+        document.documentElement.classList.remove("is-talk-wave");
+        button.focus({ preventScroll: true });
+        busy = false;
+      }
     };
 
     const warm = () => {
+      load();
       if (still) return;
       void loadFonts();
-      void transition();
+      void stage();
     };
     const onCancel = (e: Event) => {
       e.preventDefault();
@@ -130,14 +226,23 @@ export function TalkModal() {
     button.addEventListener("click", onOpen);
     close.addEventListener("click", onClose);
     dialog.addEventListener("cancel", onCancel);
+    addEventListener("resize", onResize);
     return () => {
+      removeEventListener("resize", onResize);
+      cancelAnimationFrame(raf);
       button.removeEventListener("pointerenter", warm);
       button.removeEventListener("focus", warm);
       button.removeEventListener("click", onOpen);
       close.removeEventListener("click", onClose);
       dialog.removeEventListener("cancel", onCancel);
-      fx?.destroy();
+      if (dialog.open) dialog.close();
+      document.documentElement.classList.remove("is-talk-wave");
+      gl?.face.destroy();
+      gl?.fx.destroy();
       canvas.remove();
+      video.pause();
+      video.removeAttribute("src");
+      void audio?.ctx.close();
     };
   }, []);
 

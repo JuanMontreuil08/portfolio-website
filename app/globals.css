@@ -350,7 +350,7 @@ html.is-talk-wave {
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: end center;
   width: 100vw;
   max-width: none;
   height: 100dvh;
@@ -366,9 +366,18 @@ html.is-talk-wave {
   background: var(--background);
 }
 
+/* While the modal is open the face canvas lives inside it */
+.talk-modal .talk-wave {
+  display: block;
+  z-index: 0;
+}
+
 /* Close control, after Eleven v4's: a dark round button inside a soft pill,
    in the site's colours (ink circle, Wimbledon white cross) */
 .talk-modal-bar {
+  position: relative;
+  z-index: 1;
+  margin-bottom: max(var(--grid), env(safe-area-inset-bottom));
   padding: 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--wimbledon-white) 45%, transparent);

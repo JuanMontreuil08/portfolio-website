@@ -225,6 +225,113 @@ body {
   height: 100%;
 }
 
+/* "Talk with me" note (app/talk-note.tsx): starts on the coin's outer ring at
+   its lower right (45deg) and sits in the gap above the intro, so nothing
+   moves. Once Communities has come in, the wavy line is drawn, then its
+   arrowhead, then the words are written left to right like a pen. */
+.identity {
+  position: relative;
+}
+
+.talk-note {
+  --note-pause: 1.5s; /* Communities: 0.4s pause + 2 x 0.18s steps + 0.7s */
+  --note-line: 0.6s;
+  --note-tip: 0.18s;
+  --note-write: 1.1s;
+  position: absolute;
+  top: 80px;
+  left: 80px;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-1) 0;
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: var(--text-name);
+  line-height: var(--leading);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.talk-note-line {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--line-pen);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.talk-note-line path {
+  /* gap longer than the dash, so a hidden line leaves no round-cap dot */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
+}
+
+.talk-note-stroke {
+  transition: stroke-dashoffset var(--note-line) cubic-bezier(0.45, 0, 0.25, 1)
+    var(--note-pause);
+}
+
+.talk-note-tip {
+  transition: stroke-dashoffset var(--note-tip) linear
+    calc(var(--note-pause) + var(--note-line));
+}
+
+/* Pen writing: a left-to-right reveal, with room for the glyphs' overhangs */
+.talk-note-text {
+  position: relative;
+  margin-bottom: -6px;
+  /* same inset as a hovered table name, so the dashed cloud fits alike */
+  margin-inline: -6px;
+  padding-inline: 6px;
+  clip-path: inset(-8px);
+  transition: clip-path var(--note-write) linear
+    calc(var(--note-pause) + var(--note-line) + var(--note-tip));
+}
+
+.sheet:has(.typewriter.is-typing) .talk-note {
+  visibility: hidden;
+}
+
+.sheet:has(.typewriter.is-typing) .talk-note-line path {
+  stroke-dashoffset: 1.05;
+  transition: none;
+}
+
+.sheet:has(.typewriter.is-typing) .talk-note-text {
+  clip-path: inset(-8px 100% -8px -8px);
+  transition: none;
+}
+
+.talk-note:focus-visible {
+  outline: none;
+}
+
+/* WebGL hover effect (app/talk-fx): while it runs, the canvas draws the words
+   and the DOM text turns transparent; its cloud outline stays. */
+.talk-note-fx {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.talk-note.is-fx .talk-note-fx {
+  opacity: 1;
+}
+
+.talk-note.is-fx .talk-note-text {
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk-note *,
+  .talk-note-line path {
+    transition: none !important;
+  }
+}
+
 .page-section {
   margin-top: var(--space-section);
 }
@@ -344,7 +451,8 @@ body {
 }
 
 /* Highlight on hover: the row fills and a dashed "cloud" outline draws
-   around the name from left to right */
+   around the name from left to right. The "Talk with me" note uses the same
+   cloud on hover and keyboard focus. */
 .legend-row:hover {
   background: var(--row-highlight);
 }
@@ -355,7 +463,8 @@ body {
   padding-inline: 6px;
 }
 
-.legend-row:hover .legend-name::after {
+.legend-row:hover .legend-name::after,
+.talk-note:is(:hover, :focus-visible) .talk-note-text::after {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--cloud-y)) calc(-1 * var(--cloud-x));
@@ -390,7 +499,8 @@ body {
   .legend-row {
     transition: none;
   }
-  .legend-row:hover .legend-name::after {
+  .legend-row:hover .legend-name::after,
+  .talk-note-text::after {
     animation: none;
   }
 }

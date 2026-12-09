@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Communities } from "./communities";
 import { ProjectsRow } from "./projects-row";
 import { Social } from "./social";
+import { TalkNote } from "./talk-note";
 import { Typewriter } from "./typewriter";
 
 // Shared by the intro links and the table rows
@@ -64,6 +65,7 @@ export default function Home() {
             <h1>Juan Montreuil</h1>
             <p className="location">Lima, Peru</p>
           </div>
+          <TalkNote />
         </div>
         <Communities />
       </header>

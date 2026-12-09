@@ -28,6 +28,24 @@
   --text-prose: 16px;
   --line-pen: 1.4px;
   --line-hair: 1px;
+  --line-bold: 0.6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --dur-fast: 0.18s;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --row: calc(var(--grid) * 2); /* 48px */
+  --tag-span: calc(var(--grid) * 2);
+  --text-tag: 10px;
+  --text-table: 12px;
+  --text-name: 15px;
+  --head-pad: var(--grid);
+  --tap: 44px;
+  --icon: 16px;
+  --cloud-x: 4px;
+  --cloud-y: -2px;
+  --table-line: var(--wimbledon-white); /* row lines and dotted leaders */
+  --row-highlight: color-mix(in srgb, var(--wimbledon-white) 22%, transparent);
+  --ink-soft: color-mix(in srgb, var(--ink) 78%, transparent);
   --ink-faint: color-mix(in srgb, var(--ink) 45%, transparent);
   --coin-span: calc(var(--grid) * 4); /* 96px */
   --coin-ring: 6px;
@@ -60,13 +78,31 @@ body {
   padding-block: var(--sheet-top) var(--space-section);
 }
 
-/* Header: portrait coin, same size and place as the reference.
-   The name and location will go in the second column. */
+/* Header: portrait coin and name, same size and place as the reference */
 .identity {
   display: grid;
   grid-template-columns: var(--coin-span) minmax(0, 1fr);
   column-gap: var(--grid);
   align-items: start;
+}
+
+/* Name (and later the location) beside the coin, as in the reference */
+.identity > div {
+  padding: var(--head-pad) var(--grid-inset) 0;
+  line-height: var(--leading);
+}
+
+.identity h1 {
+  font-family: var(--font-mono);
+  font-size: var(--text-name);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.location {
+  font-family: var(--font-hand);
+  font-size: var(--text-name);
+  color: var(--ink-soft);
 }
 
 .coin {
@@ -125,6 +161,201 @@ body {
 
 .prose p {
   text-align: justify;
+}
+
+/* Sections table ("legend"), same structure as the reference: number, name,
+   dotted leader, detail. Row lines and leaders in Wimbledon white, like the
+   portrait rings; text in the intro's ink, IBM Plex Mono 12px as in the
+   reference. */
+.legend {
+  list-style: none;
+  box-shadow: 0 var(--line-hair) 0 var(--table-line);
+}
+
+.legend-row {
+  display: grid;
+  grid-template-columns: var(--tag-span) minmax(0, 1fr) auto;
+  align-items: baseline;
+  min-height: var(--row);
+  padding-block: calc((var(--row) - var(--leading)) / 2);
+  font-family: var(--font-mono);
+  font-size: var(--text-table);
+  line-height: var(--leading);
+  color: var(--ink);
+  box-shadow: inset 0 var(--line-hair) 0 var(--table-line);
+  transition: background-color var(--dur-fast) ease;
+}
+
+.legend-tag {
+  padding-left: var(--grid-inset);
+  font-family: var(--font-mono);
+  font-size: var(--text-tag);
+  line-height: 1;
+  color: var(--ink-faint);
+}
+
+.legend-org {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-inline: var(--grid-inset) var(--space-2);
+}
+
+.legend-leader {
+  flex: 1;
+  min-width: var(--space-3);
+  border-bottom: var(--line-hair) dotted var(--table-line);
+}
+
+/* Current row: the name drawn bolder with a thin stroke, as in the reference */
+.legend-row.is-current .legend-name {
+  -webkit-text-stroke: var(--line-bold) currentColor;
+}
+
+.legend-detail {
+  padding-right: calc(var(--grid-inset) - 0.11em);
+  text-align: right;
+}
+
+.legend-nowrap {
+  white-space: nowrap;
+}
+
+/* Highlight on hover: the row fills and a dashed "cloud" outline draws
+   around the name from left to right */
+.legend-row:hover {
+  background: var(--row-highlight);
+}
+
+.legend-row:hover .legend-name {
+  position: relative;
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+
+.legend-row:hover .legend-name::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--cloud-y)) calc(-1 * var(--cloud-x));
+  border: var(--line-hair) solid var(--ink);
+  border-radius: 999px;
+  opacity: 0.9;
+  transform: rotate(-1.5deg);
+  /* Tiled dots cut the border into dashes */
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='4.5' fill='white'/%3E%3C/svg%3E"),
+    linear-gradient(#fff, #fff);
+  mask-composite: intersect;
+  animation: cloud-in var(--dur) var(--ease-out);
+}
+
+@keyframes cloud-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (hover: none) {
+  .legend-row:active {
+    background: var(--row-highlight);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend-row {
+    transition: none;
+  }
+  .legend-row:hover .legend-name::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .legend-row {
+    grid-template-columns: var(--tag-span) minmax(0, 1fr);
+  }
+  .legend-leader {
+    display: none;
+  }
+  .legend-detail {
+    grid-column: 2;
+    padding: 0 var(--grid-inset);
+    text-align: left;
+  }
+}
+
+/* Social links under the table, as in the reference (see app/social.tsx) */
+/* A grid, as in the reference, so the two top margins add up instead of
+   collapsing into one */
+.sheet-sign {
+  display: grid;
+  margin-top: var(--grid);
+}
+
+.social {
+  display: flex;
+  gap: var(--grid);
+  margin-top: var(--grid);
+  list-style: none;
+}
+
+.social-link {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin: calc((var(--grid) - var(--tap)) / 2);
+  color: var(--ink);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.social-mark {
+  width: var(--icon);
+  height: var(--icon);
+  overflow: visible;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.social-mark * {
+  vector-effect: non-scaling-stroke;
+}
+
+.pen {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--line-pen);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pen);
+}
+
+.social-dot {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.social-link:hover .social-mark,
+.social-link:focus-visible .social-mark {
+  transform: scale(1.15);
+}
+
+.social-link:focus-visible {
+  outline: none;
+}
+
+.social-link:active .social-mark {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-mark {
+    transition: none;
+  }
 }
 
 /* Typewriter: see app/typewriter.tsx */

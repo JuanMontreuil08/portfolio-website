@@ -11,8 +11,11 @@
 - Colours (`app/globals.css`): flat background `#ADBA5E` (grass green, not an official Wimbledon colour; Wimbledon publishes no hex for its court); text and caret `#4E2C58` (dark purple, 5.46:1 contrast on the green). `#E7E5D7` (Wimbledon white) is kept as a token for later.
 - Type: same as the reference, Architects Daughter (prose, 16px / 24px) and IBM Plex Mono (titles, labels), via `next/font/google`.
 - Layout: centered 576px (24 × 24px) sheet; the intro starts at the reference's position, leaving room for a header row (avatar and name) above it.
-- Header: portrait coin, same size and place as the reference (84px photo in a 96px span, top-left of the sheet). `public/images/coin-portrait.webp` is a 256px circular crop of the head from the Wimbledon-plate portrait, with some air around it. Both rings (hairline and dashed) are Wimbledon white via `--coin-ring-color`. Name and location still to add in the second column.
+- Header: portrait coin, same size and place as the reference (84px photo in a 96px span, top-left of the sheet). `public/images/coin-portrait.webp` is a 256px circular crop of the head from the Wimbledon-plate portrait, with some air around it. Both rings (hairline and dashed) are Wimbledon white via `--coin-ring-color`. Beside it, as in the reference: name in IBM Plex Mono 15px/600 and "Lima, Peru" in Architects Daughter 15px.
 - Intro: justified paragraph with the reference's typewriter effect (`app/typewriter.tsx`): CSS Custom Highlight API hides the untyped text, a 1.4px caret moves over `--dur-type` (5s for the whole text), a key or click finishes it, reduced motion shows it at once.
+- Sections table (`.legend`), same structure as the reference: 48px rows with number, name, dotted leader and role/years, IBM Plex Mono 12px in the ink. Row lines and leaders in Wimbledon white. Hover fills the row and draws a dashed "cloud" outline around the name. Rows: Projects (bold, current), Adara, Mibanco, Rappi; rows with `href` are links.
+- Social links under the table (`app/social.tsx`): LinkedIn, GitHub, X, Email, 16px pen-stroke icons, 52px below the table as in the reference.
+- Dev server note: Turbopack sometimes misses edits to `app/globals.css`; if the page shows old styles, re-save the file or restart `npm run dev`.
 - Tried and dropped: Anthropic Ivory background with vertical guide lines; Roland-Garros clay (`#CC4E0E` with SVG noise texture); white `#E7E5D7` and mauve `#926699` text (too little contrast on the green).
 
 ## Design and motion

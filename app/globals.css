@@ -27,6 +27,12 @@
   --leading: var(--grid);
   --text-prose: 16px;
   --line-pen: 1.4px;
+  --line-hair: 1px;
+  --ink-faint: color-mix(in srgb, var(--ink) 45%, transparent);
+  --coin-span: calc(var(--grid) * 4); /* 96px */
+  --coin-ring: 6px;
+  --coin-ring-color: var(--wimbledon-white); /* rings stand out on the green */
+  --coin: calc(var(--coin-span) - 2 * var(--coin-ring)); /* 84px */
   --dur: 0.24s;
   --dur-type: 5s;
 }
@@ -47,14 +53,60 @@ body {
   background-color: var(--background);
 }
 
-/* Centered sheet, as in the reference. The top padding leaves room for the
-   header row (avatar and name, 4 grid cells tall) that will sit above the
-   intro, so the text starts where the reference's does. */
+/* Centered sheet, as in the reference */
 .sheet {
   width: var(--sheet-width);
   margin-inline: auto;
-  padding-block: calc(var(--sheet-top) + var(--grid) * 4)
-    var(--space-section);
+  padding-block: var(--sheet-top) var(--space-section);
+}
+
+/* Header: portrait coin, same size and place as the reference.
+   The name and location will go in the second column. */
+.identity {
+  display: grid;
+  grid-template-columns: var(--coin-span) minmax(0, 1fr);
+  column-gap: var(--grid);
+  align-items: start;
+}
+
+.coin {
+  position: relative;
+  display: block;
+  width: var(--coin);
+  height: var(--coin);
+  margin: var(--coin-ring);
+  border-radius: 50%;
+}
+
+/* Two rings, as in the reference: a hairline at the edge of the 96px span
+   and a dashed one just outside the portrait. White instead of the ink. */
+.coin::before,
+.coin::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--coin-ring));
+  border: var(--line-hair) solid var(--coin-ring-color);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.coin::after {
+  inset: -2px;
+  border-style: dashed;
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.coin-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .page-section {

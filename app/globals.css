@@ -325,6 +325,101 @@ body {
   color: transparent;
 }
 
+/* Click: the shockwave canvas (app/talk-fx/transition.ts) covers the
+   viewport while it runs, then the modal opens on the same green. */
+.talk-wave {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 100;
+  display: none;
+  pointer-events: none;
+}
+
+.is-talk-wave .talk-wave {
+  display: block;
+}
+
+html:has(.talk-modal[open]),
+html.is-talk-wave {
+  overflow: hidden;
+}
+
+.talk-modal[open] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--background);
+  color: var(--ink);
+}
+
+.talk-modal::backdrop {
+  background: var(--background);
+}
+
+/* Close control, after Eleven v4's: a dark round button inside a soft pill,
+   in the site's colours (ink circle, Wimbledon white cross) */
+.talk-modal-bar {
+  padding: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wimbledon-white) 45%, transparent);
+  animation: talk-bar-in 0.45s var(--ease-spring-soft, var(--ease-out)) both;
+}
+
+.talk-modal-close {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--wimbledon-white);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.talk-modal-close svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.talk-modal-close:hover {
+  transform: scale(1.06);
+}
+
+.talk-modal-close:active {
+  transform: scale(0.96);
+}
+
+.talk-modal-close:focus-visible {
+  outline: var(--line-hair) dashed var(--ink);
+  outline-offset: 10px;
+}
+
+@keyframes talk-bar-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk-modal-bar {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .talk-note *,
   .talk-note-line path {

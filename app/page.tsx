@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Communities } from "./communities";
 import { ProjectsRow } from "./projects-row";
 import { Social } from "./social";
+import { TalkModal } from "./talk-fx/talk-modal";
 import { TalkNote } from "./talk-note";
 import { Typewriter } from "./typewriter";
 
@@ -145,6 +146,8 @@ export default function Home() {
       <footer className="sheet-sign">
         <Social />
       </footer>
+
+      <TalkModal />
     </main>
   );
 }

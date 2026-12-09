@@ -18,14 +18,18 @@ const PAD = 28; // CSS px of room around the words for the blur to spread
 const SETTLE_FRAMES = 150;
 
 export function TalkNoteFx() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const button = canvas?.closest<HTMLElement>(".talk-note");
+    const button = markRef.current?.closest<HTMLElement>(".talk-note");
     const words = button?.querySelector<HTMLElement>(".talk-note-text");
-    if (!canvas || !button || !words) return;
+    if (!button || !words) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A new canvas per mount: a WebGL context that was let go cannot be reused
+    const canvas = document.createElement("canvas");
+    canvas.className = "talk-note-fx";
+    canvas.setAttribute("aria-hidden", "true");
+    button.append(canvas);
 
     let fx: TalkFx | null | undefined; // undefined: not loaded yet
     let loading: Promise<void> | null = null;
@@ -109,9 +113,11 @@ export function TalkNoteFx() {
       if (!fx) return;
       if (!frame) {
         layout();
-        button.classList.add("is-fx");
         frame = requestAnimationFrame(tick);
       }
+      // also when the loop was still running: the Talk modal hides the effect
+      // (removes the class) while it takes its snapshot
+      button.classList.add("is-fx");
       onMove(e);
     };
 
@@ -128,8 +134,10 @@ export function TalkNoteFx() {
       button.removeEventListener("pointerleave", onLeave);
       stop();
       fx?.destroy();
+      canvas.remove();
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="talk-note-fx" aria-hidden="true" />;
+  // Only marks the place in the button; the canvas is added by the effect
+  return <span ref={markRef} hidden />;
 }

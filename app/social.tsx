@@ -97,7 +97,16 @@ export function Social() {
                   viewBox="0 0 24 24"
                   aria-hidden="true"
                 >
-                  <g className="pen">{mark}</g>
+                  <g
+                    className="pen"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {mark}
+                  </g>
                 </svg>
               </a>
             </li>

@@ -10,6 +10,7 @@ glasses, brows), which the depth model smooths away.
 
 W:H:X:Y is the ffmpeg crop: 16:9, head about half the width (the welcome
 used 622:350:314:100 on Hedra's 1248x704).
+Then hold the head still with scripts/talk-face/stabilize.py.
 """
 import glob, subprocess, sys, tempfile
 import numpy as np
@@ -23,7 +24,7 @@ DETAIL = 3.0  # fine detail -> normal tilt
 
 clip, crop, out = sys.argv[1:4]
 tmp = tempfile.mkdtemp()
-subprocess.run(["ffmpeg", "-v", "error", "-i", clip, "-vf", f"crop={crop}", f"{tmp}/%03d.png"], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-i", clip, "-vf", f"crop={crop}", f"{tmp}/%05d.png"], check=True)  # 5 digits: names must sort in frame order
 files = sorted(glob.glob(f"{tmp}/*.png"))
 
 pipe = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device="mps")
@@ -52,10 +53,10 @@ for k, f in enumerate(files):
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     top = np.repeat((z[k] * 255)[..., None], 3, -1)
     frame = np.concatenate([top, (n * 0.5 + 0.5) * 255], 0)
-    Image.fromarray(frame.clip(0, 255).astype(np.uint8)).save(f"{tmp}/p{k:03d}.png")
+    Image.fromarray(frame.clip(0, 255).astype(np.uint8)).save(f"{tmp}/p{k:05d}.png")
 
 subprocess.run([
-    "ffmpeg", "-v", "error", "-y", "-framerate", "25", "-i", f"{tmp}/p%03d.png", "-i", clip,
+    "ffmpeg", "-v", "error", "-y", "-framerate", "25", "-i", f"{tmp}/p%05d.png", "-i", clip,
     "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23",
     "-preset", "slow", "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", out,
 ], check=True)

@@ -372,13 +372,22 @@ html.is-talk-wave {
   z-index: 0;
 }
 
-/* Close control, after Eleven v4's: a dark round button inside a soft pill,
-   in the site's colours (ink circle, Wimbledon white cross) */
+/* Bar at the foot, after Eleven v4's sample bar (inspected: 64px tall, 30px
+   from the bottom, 8px padding and gaps, a 48px round close button, 48px
+   options in 16px type at 0.38 opacity, full when picked or hovered, 200ms;
+   a white pill slides to the pick, ./talk-fx/pill.ts). Site colours: a soft
+   Wimbledon white track, an ink close button, a Wimbledon white pill. */
 .talk-modal-bar {
   position: relative;
   z-index: 1;
-  margin-bottom: max(var(--grid), env(safe-area-inset-bottom));
-  padding: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 2rem);
+  height: 64px;
+  margin-bottom: max(30px, env(safe-area-inset-bottom));
+  padding: 8px;
+  overflow: hidden;
   border-radius: 999px;
   background: color-mix(in srgb, var(--wimbledon-white) 45%, transparent);
   animation: talk-bar-in 0.45s var(--ease-spring-soft, var(--ease-out)) both;
@@ -386,9 +395,10 @@ html.is-talk-wave {
 
 .talk-modal-close {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: var(--tap);
-  height: var(--tap);
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--ink);
   color: var(--wimbledon-white);
@@ -408,12 +418,66 @@ html.is-talk-wave {
 }
 
 .talk-modal-close:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
-.talk-modal-close:focus-visible {
+.talk-modal-close:focus-visible,
+.talk-bar-option:focus-visible {
   outline: var(--line-hair) dashed var(--ink);
-  outline-offset: 10px;
+  outline-offset: 4px;
+}
+
+.talk-bar-options {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+
+.talk-bar-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--wimbledon-white);
+  /* Eleven's shadow: a hairline edge and a faint 2px drop */
+  box-shadow:
+    0 0 0.6px rgb(0 0 0 / 0.4),
+    0 2px 2px rgb(0 0 0 / 0.04);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.talk-bar-pill.is-on {
+  visibility: visible;
+}
+
+.talk-bar-option {
+  position: relative;
+  flex-shrink: 0;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-family: var(--font-hand);
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  opacity: 0.38;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease-out,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.talk-bar-option:hover,
+.talk-bar-option:focus-visible,
+.talk-bar-option[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.talk-bar-option:active {
+  transform: scale(0.98);
 }
 
 @keyframes talk-bar-in {

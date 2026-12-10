@@ -56,11 +56,19 @@ const ALPHA_REST = 0.1; // opacity at rest; the trail and rings lift it to 1
 const LIGHT = { x: 0, y: -1, z: 0.45, ambient: 0.35, diffuse: 2.5, spec: 0.5, power: 80 };
 const LIGHT_MOUSE = { x: 4, y: 0.75 };
 const SCAN = { freq: 10, intensity: 0.3, speed: 4 };
+// The face sits a little above centre, clear of the question bar (share of the screen height)
+const FACE_LIFT = 0.1;
+// Under the mouse trail (ours, not Eleven's): stronger relief so the features
+// read, and deeper colour
+const HOVER = { ambient: 0.2, diffuse: 3.5, spec: 1, colour: 1.3 };
 // Voice rings
 const RINGS = 8;
 const RING_GAIN = 0.08;
 const RING_COOLDOWN = 0.1; // s
 const RING_DURATION = 1.5; // s
+// Once the voice has stopped the rings go on, fewer and fainter
+const RING_IDLE_EVERY = 0.7; // s
+const RING_IDLE_STRENGTH = 0.4; // of a voice ring's lift; eased over ~1s
 // Mouse trail
 const FLOW_SIZE = 256;
 const FLOW_FALLOFF = 0.15;
@@ -82,6 +90,7 @@ uniform float uTime;
 uniform float uAspect;
 uniform vec3 uLightDir;
 uniform vec3 uRings[${RINGS}]; // screen uv, age (>= 1 means off)
+uniform float uRingStrength;
 attribute vec2 aUv;
 varying vec2 vUv;
 varying vec3 vColor;
@@ -137,12 +146,6 @@ void main() {
   float depth = texture2D(uVideo, vec2(aUv.x, aUv.y * 0.5 + 0.5)).r;
   vec3 n = normalize(texture2D(uVideo, vec2(aUv.x, aUv.y * 0.5)).rgb * 2.0 - 1.0);
 
-  vec3 L = normalize(uLightDir);
-  float diffuse = max(dot(n, L), 0.0);
-  float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), ${LIGHT.power.toFixed(1)});
-  vColor = texture2D(uColors, aUv).rgb * (${LIGHT.ambient.toFixed(2)} + diffuse * ${LIGHT.diffuse.toFixed(2)})
-    + spec * ${LIGHT.spec.toFixed(2)};
-
   vec3 pos = position;
   float jitter = snoise(vec3(aUv * 30.0, uTime * 0.5)) * 0.5
     + snoise(vec3(aUv * 60.0, uTime * 0.8)) * 0.25
@@ -152,6 +155,7 @@ void main() {
   vZ = pos.z;
 
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  gl_Position.y += ${(FACE_LIFT * 2).toFixed(3)} * gl_Position.w;
   vec2 screen = gl_Position.xy / gl_Position.w * 0.5 + 0.5;
 
   // Rings: a band sweeping out from each, brightest at its front
@@ -164,7 +168,18 @@ void main() {
     float band = 1.0 - smoothstep(0.0, 0.175, abs(length(p) - r.z * 0.75));
     ring = max(ring, band * (1.0 - r.z));
   }
-  vBoost = clamp(max(texture2D(uFlow, screen).b, ring * 2.0), 0.0, 1.0);
+  float hover = clamp(texture2D(uFlow, screen).b, 0.0, 1.0);
+  vBoost = clamp(max(hover, ring * 2.0 * uRingStrength), 0.0, 1.0);
+
+  vec3 L = normalize(uLightDir);
+  float diffuse = max(dot(n, L), 0.0);
+  float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), ${LIGHT.power.toFixed(1)});
+  vec3 base = texture2D(uColors, aUv).rgb;
+  // deeper colour: push it away from its own grey
+  base = clamp(mix(vec3(dot(base, vec3(0.299, 0.587, 0.114))), base, mix(1.0, ${HOVER.colour.toFixed(2)}, hover)), 0.0, 1.0);
+  vColor = base * (mix(${LIGHT.ambient.toFixed(2)}, ${HOVER.ambient.toFixed(2)}, hover)
+      + diffuse * mix(${LIGHT.diffuse.toFixed(2)}, ${HOVER.diffuse.toFixed(2)}, hover))
+    + spec * mix(${LIGHT.spec.toFixed(2)}, ${HOVER.spec.toFixed(2)}, hover);
 
   // dark points are smaller: deeper shadows, more contrast
   float luma = dot(vColor, vec3(0.299, 0.587, 0.114));
@@ -309,6 +324,7 @@ export function createFace(
       uFeather: { value: FEATHER_HIDDEN },
       uLightDir: { value: new Vector3(LIGHT.x, LIGHT.y, LIGHT.z) },
       uRings: { value: rings },
+      uRingStrength: { value: 1 },
     },
     transparent: true,
   });
@@ -382,12 +398,21 @@ export function createFace(
       [flowRead, flowWrite] = [flowWrite, flowRead];
       u.uFlow.value = flowRead.texture;
 
-      // A ring from a random spot whenever the voice is loud enough
-      if (!video.paused && level() > RING_GAIN && time - lastRing > RING_COOLDOWN) {
+      // A ring from a random spot whenever the voice is loud enough, and at a
+      // steady pace when it is not playing, so the colour keeps moving
+      const due = video.paused
+        ? time - lastRing > RING_IDLE_EVERY
+        : time - lastRing > RING_COOLDOWN && level() > RING_GAIN;
+      if (due) {
         rings[cursor].set(Math.random(), Math.random(), 0);
         cursor = (cursor + 1) % RINGS;
         lastRing = time;
       }
+      u.uRingStrength.value = mix(
+        u.uRingStrength.value,
+        video.paused ? RING_IDLE_STRENGTH : 1,
+        Math.min(1, dt * 2),
+      );
       for (const ring of rings) ring.z = Math.min(1, ring.z + dt / RING_DURATION);
 
       u.uTime.value = time;

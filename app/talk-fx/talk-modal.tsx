@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Face } from "./face";
+import { createPill } from "./pill";
 import type { PageTransition } from "./transition";
 
 /*
@@ -22,6 +23,14 @@ const CHANGE_MS = 600; // Eleven's transition duration, both ways
 const READY_MS = 3000; // longest wait for the video before opening anyway
 const WELCOME = "/talk/welcome.mp4";
 const COLORS = "/talk/colors.jpg";
+// The options in the bar, each with its packed clip. "Intro" is the welcome,
+// marked on open while it plays.
+// TODO: the last answer's clip (it still points at the welcome).
+const QUESTIONS = [
+  { label: "Intro", src: WELCOME },
+  { label: "Your most unforgettable experience?", src: "/talk/experience.mp4" },
+  { label: "What are you building?", src: WELCOME },
+];
 
 const rgb = (css: string): [number, number, number] => {
   const [r, g, b] = css.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
@@ -37,7 +46,9 @@ export function TalkModal() {
     const sheet = document.querySelector<HTMLElement>(".sheet");
     if (!dialog || !button || !sheet) return;
     const close = dialog.querySelector<HTMLButtonElement>(".talk-modal-close");
-    if (!close) return;
+    const pillEl = dialog.querySelector<HTMLElement>(".talk-bar-pill");
+    if (!close || !pillEl) return;
+    const options = [...dialog.querySelectorAll<HTMLButtonElement>(".talk-bar-option")];
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // A new canvas per mount: a WebGL context that was let go cannot be reused
@@ -56,6 +67,8 @@ export function TalkModal() {
     let fonts: Promise<string> | null = null;
     let waved = false; // the open ran the transition, so the close can too
     let busy = false;
+    let picked = -1;
+    const pill = createPill(pillEl, still);
 
     // The slow part of a snapshot is embedding the fonts; that is done ahead
     // (on hover or focus), and the picture itself is taken on click.
@@ -85,8 +98,9 @@ export function TalkModal() {
       return image && { image, rect };
     };
 
-    const load = () => {
-      if (!video.src) video.src = WELCOME;
+    // Every open starts with the welcome
+    const load = (src = WELCOME) => {
+      if (video.getAttribute("src") !== src) video.src = src;
     };
 
     const stage = async () => {
@@ -152,7 +166,25 @@ export function TalkModal() {
       gl?.face.render(null);
       raf = requestAnimationFrame(live);
     };
-    const onResize = () => gl?.fx.renderer.setSize(innerWidth, innerHeight);
+    const onResize = () => {
+      gl?.fx.renderer.setSize(innerWidth, innerHeight);
+      if (picked >= 0) pill.select(options[picked], true);
+    };
+
+    // A question: the pill slides to it and the face gives its answer
+    const mark = (i: number, instant = false) => {
+      picked = i;
+      pill.select(options[i], instant);
+      options.forEach((o, j) => o.setAttribute("aria-pressed", String(j === i)));
+    };
+    const pick = async (i: number) => {
+      if (busy || !dialog.open) return;
+      mark(i);
+      video.pause();
+      load(QUESTIONS[i].src);
+      await ready();
+      if (picked === i && dialog.open) speak();
+    };
 
     const open = async () => {
       if (busy || dialog.open) return;
@@ -171,6 +203,7 @@ export function TalkModal() {
           await stg.fx.play({ to: "modal", scene: stg.face.render, duration: CHANGE_MS });
         }
         dialog.showModal();
+        mark(0, true); // the Intro, which is what plays on open
         if (!waved) {
           speak();
           stg?.face.show(true);
@@ -220,6 +253,25 @@ export function TalkModal() {
     };
     const onOpen = () => void open();
     const onClose = () => void shut();
+    // Pressing the picked question squeezes the pill a little, as Eleven's does
+    const onPress = (e: PointerEvent) => {
+      if (e.currentTarget === options[picked]) pill.press(true);
+    };
+    const onRelease = () => pill.press(false);
+    const optionListeners = options.map((o, i) => {
+      const onPick = () => void pick(i);
+      const pairs = [
+        ["click", onPick],
+        ["pointerdown", onPress],
+        ["pointerup", onRelease],
+        ["pointerleave", onRelease],
+        ["pointercancel", onRelease],
+      ] as const;
+      for (const [type, fn] of pairs) o.addEventListener(type, fn as EventListener);
+      return () => {
+        for (const [type, fn] of pairs) o.removeEventListener(type, fn as EventListener);
+      };
+    });
 
     button.addEventListener("pointerenter", warm);
     button.addEventListener("focus", warm);
@@ -230,6 +282,8 @@ export function TalkModal() {
     return () => {
       removeEventListener("resize", onResize);
       cancelAnimationFrame(raf);
+      optionListeners.forEach((off) => off());
+      pill.destroy();
       button.removeEventListener("pointerenter", warm);
       button.removeEventListener("focus", warm);
       button.removeEventListener("click", onOpen);
@@ -254,6 +308,14 @@ export function TalkModal() {
             <path d="M3.5 3.5l9 9m0-9l-9 9" />
           </svg>
         </button>
+        <div className="talk-bar-options">
+          <span className="talk-bar-pill" aria-hidden="true" />
+          {QUESTIONS.map((q) => (
+            <button key={q.label} type="button" className="talk-bar-option" aria-pressed="false">
+              {q.label}
+            </button>
+          ))}
+        </div>
       </div>
     </dialog>
   );

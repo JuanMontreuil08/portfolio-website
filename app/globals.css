@@ -807,6 +807,25 @@ button.legend-row {
   color: var(--ink);
 }
 
+/* GitHub icon beside the title: the social icon, its tap area kept out of
+   the line height so the title does not grow */
+.project-title {
+  display: flex;
+  align-items: center;
+}
+
+.project-repo {
+  margin-block: calc((1lh - var(--tap)) / 2);
+  margin-inline: calc((var(--grid) - var(--tap)) / 2 + 4px)
+    calc((var(--grid) - var(--tap)) / 2);
+}
+
+/* As tall as the title's letters, not the 16px social size */
+.project-repo .social-mark {
+  width: 1em;
+  height: 1em;
+}
+
 /* Two lines at most */
 .project-description {
   display: -webkit-box;

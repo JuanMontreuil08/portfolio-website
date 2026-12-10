@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { GitHubMark } from "./social";
 
 /*
  * The "Projects" row of the sections table. Clicking it opens a framed space
@@ -22,6 +23,7 @@ type Project = {
   description: string;
   media: string; // /projects/<media>.mp4 and .webp
   shape: "vertical" | "horizontal";
+  repo?: string; // GitHub icon beside the title, opens in a new tab
 };
 
 const projects: Project[] = [
@@ -30,6 +32,7 @@ const projects: Project[] = [
     description:
       "A voice-first AI companion for older adults: search the web, call family, text and share photos.",
     media: "confio",
+    repo: "https://github.com/JuanMontreuil08/confio",
     shape: "vertical",
   },
   {
@@ -37,6 +40,7 @@ const projects: Project[] = [
     description:
       "Turns short videos about San Francisco into private context for Hermes Agent, through MCP.",
     media: "insider",
+    repo: "https://github.com/JuanMontreuil08/insider",
     shape: "horizontal",
   },
   {
@@ -51,6 +55,7 @@ const projects: Project[] = [
     description:
       "An interactive guide to 16,000+ active satellites: search one and see its position and ground track.",
     media: "satellite-guide",
+    repo: "https://github.com/JuanMontreuil08/openspace",
     shape: "horizontal",
   },
   {
@@ -102,7 +107,7 @@ export function ProjectsRow({ tag }: { tag: string }) {
         inert={!open}
       >
         <ul className="legend-box" ref={listRef}>
-          {projects.map(({ title, description, media, shape }) => (
+          {projects.map(({ title, description, media, shape, repo }) => (
             <li key={title} className="project">
               <span className={`project-frame is-${shape}`}>
                 <video
@@ -117,7 +122,29 @@ export function ProjectsRow({ tag }: { tag: string }) {
                 />
               </span>
               <div className="project-text">
-                <h3 className="project-title">{title}</h3>
+                <h3 className="project-title">
+                  {title}
+                  {repo && (
+                    <a
+                      className="social-link project-repo"
+                      href={repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${title} on GitHub`}
+                      title="GitHub"
+                    >
+                      <svg
+                        className="social-mark"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <g className="pen">
+                          <GitHubMark />
+                        </g>
+                      </svg>
+                    </a>
+                  )}
+                </h3>
                 <p className="project-description">{description}</p>
               </div>
             </li>

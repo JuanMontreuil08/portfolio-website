@@ -25,11 +25,9 @@ const WELCOME = "/talk/welcome.mp4";
 const COLORS = "/talk/colors.jpg";
 // The options in the bar, each with its packed clip. "Intro" is the welcome,
 // marked on open while it plays.
-// TODO: the last answer's clip (it still points at the welcome).
 const QUESTIONS = [
   { label: "Intro", src: WELCOME },
   { label: "Your most unforgettable experience?", src: "/talk/experience.mp4" },
-  { label: "What are you building?", src: WELCOME },
 ];
 
 const rgb = (css: string): [number, number, number] => {

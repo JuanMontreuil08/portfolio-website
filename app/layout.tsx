@@ -17,7 +17,9 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Portfolio",
+  title: "Juan Montreuil",
+  description:
+    "AI engineer building Adara, a voice-first Notion. Previously on the core AI team behind Mibanco por WhatsApp and the Growth team at Rappi (YC W16).",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

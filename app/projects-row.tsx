@@ -28,6 +28,13 @@ type Project = {
 
 const projects: Project[] = [
   {
+    title: "WALL•E",
+    description:
+      "An obstacle-avoiding car on Arduino Uno, coded in C++, with the circuit designed alongside Codex.",
+    media: "walle",
+    shape: "vertical",
+  },
+  {
     title: "Confio",
     description:
       "A voice-first AI companion for older adults: search the web, call family, text and share photos.",

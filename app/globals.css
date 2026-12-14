@@ -699,10 +699,10 @@ html.is-talk-wave {
   --thumb-v-h: 96px;
   --thumb-h-w: 120px;
   --thumb-h-h: 76px;
-  /* Open height: padding + 3 vertical + 2 horizontal projects + 4 gaps */
+  /* Open height: padding + 4 vertical + 2 horizontal projects + 5 gaps */
   --projects-box: calc(
-    var(--grid) * 2 + var(--thumb-v-h) * 3 + var(--thumb-h-h) * 2 +
-      var(--grid) * 4
+    var(--grid) * 2 + var(--thumb-v-h) * 4 + var(--thumb-h-h) * 2 +
+      var(--grid) * 5
   );
   --dur-open: 0.32s;
   --dur-close: 0.24s;

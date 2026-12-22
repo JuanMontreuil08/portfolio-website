@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
  * Typewriter effect, same technique as the reference (madisonho.com):
  * the full text is laid out from the start, so nothing reflows. The untyped
  * part is hidden with the CSS Custom Highlight API (::highlight(untyped)) and
- * a thin caret is moved character by character over --dur-type. A key press or
- * click finishes it at once. With prefers-reduced-motion, or in browsers
+ * a thin caret is moved character by character over --dur-type. Clicks and
+ * key presses don't interrupt it. With prefers-reduced-motion, or in browsers
  * without CSS.highlights, the text simply shows.
  *
  * The script is inline so it runs while the HTML is parsed, before the first
@@ -38,7 +38,6 @@ const script = `(function (s) {
   };
   var finish = function () {
     cancelAnimationFrame(frame); hl.delete(hidden);
-    removeEventListener("keydown", finish); removeEventListener("pointerdown", finish);
     place(chars.length); done();
   };
   var tick = function (t) {
@@ -48,7 +47,6 @@ const script = `(function (s) {
     hidden.setStart(chars[k][0], chars[k][1]); place(k);
     frame = requestAnimationFrame(tick);
   };
-  addEventListener("keydown", finish); addEventListener("pointerdown", finish);
   place(0); frame = requestAnimationFrame(tick);
 })(document.currentScript);`;
 

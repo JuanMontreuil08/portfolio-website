@@ -310,15 +310,16 @@ body {
 }
 
 /* WebGL hover effect (app/talk-fx): while it runs, the canvas draws the words
-   and the DOM text turns transparent; its cloud outline stays. */
+   and the DOM text turns transparent; its cloud outline stays. At rest the
+   canvas takes no space: unsized it is 300x150, wider than a phone has left. */
 .talk-note-fx {
   position: absolute;
+  display: none;
   pointer-events: none;
-  opacity: 0;
 }
 
 .talk-note.is-fx .talk-note-fx {
-  opacity: 1;
+  display: block;
 }
 
 .talk-note.is-fx .talk-note-text {
@@ -427,15 +428,25 @@ html.is-talk-wave {
   outline-offset: 4px;
 }
 
+/* Where the options do not fit they scroll sideways, next to the fixed close
+   button. The padding, cancelled by the margin, takes the scroll area to the
+   bar's edges and leaves room for the focus outline. */
 .talk-bar-options {
   position: relative;
   display: flex;
   gap: 8px;
+  min-width: 0;
+  margin: -8px;
+  padding: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
+  scrollbar-width: none;
 }
 
 .talk-bar-pill {
   position: absolute;
-  top: 0;
+  top: 8px;
   left: 0;
   height: 48px;
   border-radius: 999px;
@@ -699,11 +710,6 @@ html.is-talk-wave {
   --thumb-v-h: 96px;
   --thumb-h-w: 120px;
   --thumb-h-h: 76px;
-  /* Open height: padding + 4 vertical + 2 horizontal projects + 5 gaps */
-  --projects-box: calc(
-    var(--grid) * 2 + var(--thumb-v-h) * 4 + var(--thumb-h-h) * 2 +
-      var(--grid) * 5
-  );
   --dur-open: 0.32s;
   --dur-close: 0.24s;
   --dur-settle: 0.45s;
@@ -724,9 +730,10 @@ button.legend-row {
   cursor: pointer;
 }
 
-/* Opening space: height 0 -> the box's fixed height. A pixel height can go
-   past its end value, so the spring's small overshoot shows, and the
-   transition ends when the motion does. */
+/* Opening space: height 0 -> the list's own height, which projects-row.tsx
+   measures into --projects-box, so it fits any width, text size or number of
+   projects. A pixel height can go past its end value, so the spring's small
+   overshoot shows, and the transition ends when the motion does. */
 .legend-panel {
   height: 0;
   overflow: hidden;
@@ -742,7 +749,6 @@ button.legend-row {
 .legend-box {
   display: grid;
   gap: var(--grid);
-  height: var(--projects-box);
   padding: var(--grid) var(--grid) var(--grid)
     calc(var(--tag-span) + var(--grid-inset));
   list-style: none;

@@ -17,7 +17,8 @@ import type { PageTransition } from "./transition";
  *
  * When the pointer or focus reaches the note, WebGL is set up, the video
  * starts loading and the fonts for the snapshot are embedded ahead, so the
- * click starts almost at once.
+ * click starts almost at once. Touch screens have no hover, so there the same
+ * is done once the intro has typed (not with the browser's data saver on).
  */
 const CHANGE_MS = 600; // Eleven's transition duration, both ways
 const READY_MS = 3000; // longest wait for the video before opening anyway
@@ -29,6 +30,8 @@ const QUESTIONS = [
   { label: "Intro", src: WELCOME },
   { label: "Your most unforgettable experience?", src: "/talk/experience.mp4" },
 ];
+
+type Stage = { fx: PageTransition; face: Face };
 
 const rgb = (css: string): [number, number, number] => {
   const [r, g, b] = css.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
@@ -60,7 +63,8 @@ export function TalkModal() {
     video.preload = "auto"; // a play() paused at once may not load a frame by itself
     let audio: { ctx: AudioContext; analyser: AnalyserNode; data: Float32Array<ArrayBuffer> } | null =
       null;
-    let gl: { fx: PageTransition; face: Face } | null | undefined;
+    let gl: Stage | null = null;
+    let staging: Promise<Stage | null> | null = null;
     let raf = 0;
     let fonts: Promise<string> | null = null;
     let waved = false; // the open ran the transition, so the close can too
@@ -101,8 +105,14 @@ export function TalkModal() {
       if (video.getAttribute("src") !== src) video.src = src;
     };
 
-    const stage = async () => {
-      if (gl !== undefined) return gl;
+    // Set up once, also when asked again while it is still loading; after a
+    // failed download the next call tries again
+    const stage = () =>
+      (staging ??= setUp().catch(() => {
+        staging = null;
+        return null;
+      }));
+    const setUp = async () => {
       const [{ createPageTransition }, { createFace }] = await Promise.all([
         import("./transition"),
         import("./face"),
@@ -173,6 +183,12 @@ export function TalkModal() {
     const mark = (i: number, instant = false) => {
       picked = i;
       pill.select(options[i], instant);
+      // on a phone the options scroll; keep the picked one in view
+      options[i].scrollIntoView({
+        inline: "nearest",
+        block: "nearest",
+        behavior: instant || still ? "instant" : "smooth",
+      });
       options.forEach((o, j) => o.setAttribute("aria-pressed", String(j === i)));
     };
     const pick = async (i: number) => {
@@ -191,7 +207,7 @@ export function TalkModal() {
       try {
         const [page, stg] = still
           ? [null, null]
-          : await Promise.all([snapshot(), stage().catch(() => null), ready()]);
+          : await Promise.all([snapshot(), stage(), ready()]);
         waved = Boolean(page && stg);
         if (page && stg) {
           stg.fx.setPage(page.image, page.rect);
@@ -271,6 +287,11 @@ export function TalkModal() {
       };
     });
 
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (matchMedia("(hover: none)").matches && !connection?.saveData) {
+      if (document.querySelector(".typewriter.is-typed")) warm();
+      else addEventListener("intro-typed", warm, { once: true });
+    }
     button.addEventListener("pointerenter", warm);
     button.addEventListener("focus", warm);
     button.addEventListener("click", onOpen);
@@ -279,6 +300,7 @@ export function TalkModal() {
     addEventListener("resize", onResize);
     return () => {
       removeEventListener("resize", onResize);
+      removeEventListener("intro-typed", warm);
       cancelAnimationFrame(raf);
       optionListeners.forEach((off) => off());
       pill.destroy();

@@ -79,6 +79,21 @@ export function ProjectsRow({ tag }: { tag: string }) {
   const open = state === "open";
   const listRef = useRef<HTMLUListElement>(null);
 
+  // CSS cannot animate to height: auto in every browser yet, so the list's
+  // height is measured, and measured again whenever its content or width changes
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const observer = new ResizeObserver(([entry]) => {
+      list.parentElement?.style.setProperty(
+        "--projects-box",
+        `${entry.borderBoxSize[0].blockSize}px`,
+      );
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
   // Play the videos only while the space is open
   useEffect(() => {
     const videos = listRef.current?.querySelectorAll("video") ?? [];

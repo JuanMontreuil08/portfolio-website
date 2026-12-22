@@ -6,14 +6,15 @@ import type { ReactNode } from "react";
  * part is hidden with the CSS Custom Highlight API (::highlight(untyped)) and
  * a thin caret is moved character by character over --dur-type. Clicks and
  * key presses don't interrupt it. With prefers-reduced-motion, or in browsers
- * without CSS.highlights, the text simply shows.
+ * without CSS.highlights, the text simply shows. The end is announced with an
+ * "intro-typed" event on window.
  *
  * The script is inline so it runs while the HTML is parsed, before the first
  * paint, so the text never flashes fully visible first.
  */
 const script = `(function (s) {
   var root = s.parentElement, caret = root.querySelector(".typewriter-caret");
-  var done = function () { root.classList.remove("is-typing"); root.classList.add("is-typed"); };
+  var done = function () { root.classList.remove("is-typing"); root.classList.add("is-typed"); dispatchEvent(new Event("intro-typed")); };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("highlights" in CSS)) return done();
   var chars = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (var n = walker.nextNode(); n; n = walker.nextNode())

@@ -95,6 +95,13 @@ export function TalkModal() {
         // The copy keeps the page's computed auto margins, which would shift
         // it inside a picture only as wide as the page
         style: { margin: "0" },
+        // html-to-image 1.x copies font-size 0.1px smaller, enough to break the
+        // intro's lines elsewhere than the page does. `font` carries the real
+        // size. Fixed in 2.x, which cannot take this page's picture yet (2.3.3).
+        includeStyleProperties: [
+          "font",
+          ...Array.from(getComputedStyle(sheet)).filter((name) => name !== "font-size"),
+        ],
         filter: (node) => !node.classList?.contains("talk-note-fx"),
       }).catch(() => null);
       return image && { image, rect };

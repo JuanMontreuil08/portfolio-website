@@ -79,8 +79,8 @@ export default function Home() {
             <a href={urls.adara} target="_blank" rel="noopener noreferrer">
               Adara
             </a>
-            , a voice-first Notion: create docs, sheets and workflows just by
-            speaking. Most recently, I worked on the core AI team behind{" "}
+            , a voice AI companion for your Mac that turns what you say into
+            finished work. Most recently, I worked on the core AI team behind{" "}
             <a href={urls.mibanco} target="_blank" rel="noopener noreferrer">
               Mibanco por WhatsApp
             </a>

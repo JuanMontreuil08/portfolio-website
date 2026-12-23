@@ -17,6 +17,7 @@
  * not jump. Our own shaders.
  */
 import {
+  CanvasTexture,
   Color,
   LinearFilter,
   LinearSRGBColorSpace,
@@ -26,7 +27,6 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
-  Texture,
   Vector2,
   Vector4,
   WebGLRenderer,
@@ -142,10 +142,7 @@ export function createPageTransition(
   };
 
   const res = new Vector2(1, 1);
-  const pageImage = new Texture();
-  pageImage.colorSpace = NoColorSpace;
-  pageImage.generateMipmaps = false;
-  pageImage.minFilter = LinearFilter;
+  let pageImage: CanvasTexture | null = null;
 
   const target = (depthBuffer: boolean) =>
     new WebGLRenderTarget(1, 1, { depthBuffer, minFilter: LinearFilter, magFilter: LinearFilter });
@@ -153,7 +150,7 @@ export function createPageTransition(
   const sceneRT = target(true); // the face's points are depth tested
 
   const page = pass(pageFrag, {
-    uImage: { value: pageImage },
+    uImage: { value: null },
     uRect: { value: new Vector4() },
     uRes: { value: res },
     uBg: { value: new Color(...colors.bg) },
@@ -170,8 +167,14 @@ export function createPageTransition(
     renderer,
 
     setPage(image, r) {
-      pageImage.image = image;
-      pageImage.needsUpdate = true;
+      // Three cannot resize a texture once used, and the page's picture changes
+      // size (Projects open or closed, another window), so each gets its own
+      pageImage?.dispose();
+      pageImage = new CanvasTexture(image);
+      pageImage.colorSpace = NoColorSpace;
+      pageImage.generateMipmaps = false;
+      pageImage.minFilter = LinearFilter;
+      page.u.uImage.value = pageImage;
       page.u.uRect.value.set(r.left, r.top, r.width, r.height);
     },
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { GitHubMark } from "./social";
+import { GitHubMark, PenIcon } from "./social";
 
 /*
  * The "Projects" row of the sections table. Clicking it opens a framed space
@@ -155,15 +155,9 @@ export function ProjectsRow({ tag }: { tag: string }) {
                       aria-label={`${title} on GitHub`}
                       title="GitHub"
                     >
-                      <svg
-                        className="social-mark"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                      >
-                        <g className="pen">
-                          <GitHubMark />
-                        </g>
-                      </svg>
+                      <PenIcon>
+                        <GitHubMark />
+                      </PenIcon>
                     </a>
                   )}
                 </h3>

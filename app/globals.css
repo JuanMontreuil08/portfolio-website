@@ -971,24 +971,6 @@ button.legend-row {
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
-.social-mark * {
-  vector-effect: non-scaling-stroke;
-}
-
-.pen {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: var(--line-pen);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: url(#pen);
-}
-
-.social-dot {
-  fill: var(--ink);
-  stroke: none;
-}
-
 .social-link:hover .social-mark,
 .social-link:focus-visible .social-mark {
   transform: scale(1.15);

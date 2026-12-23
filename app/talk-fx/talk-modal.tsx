@@ -68,6 +68,7 @@ export function TalkModal() {
     let raf = 0;
     let fonts: Promise<string> | null = null;
     let waved = false; // the open ran the transition, so the close can too
+    let pictured = ""; // window size the page's picture was taken at
     let busy = false;
     let picked = -1;
     const pill = createPill(pillEl, still);
@@ -102,9 +103,17 @@ export function TalkModal() {
           "font",
           ...Array.from(getComputedStyle(sheet)).filter((name) => name !== "font-size"),
         ],
-        filter: (node) => !node.classList?.contains("talk-note-fx"),
+        // The page only: not this modal, which is inside the sheet, nor the
+        // hover effect's canvas
+        filter: (node) => node !== dialog && !node.classList?.contains("talk-note-fx"),
       }).catch(() => null);
       return image && { image, rect };
+    };
+
+    const windowSize = () => `${innerWidth}x${innerHeight}`;
+    const setPage = (stg: Stage, page: { image: HTMLCanvasElement; rect: DOMRect }) => {
+      stg.fx.setPage(page.image, page.rect);
+      pictured = windowSize();
     };
 
     // Every open starts with the welcome
@@ -217,7 +226,7 @@ export function TalkModal() {
           : await Promise.all([snapshot(), stage(), ready()]);
         waved = Boolean(page && stg);
         if (page && stg) {
-          stg.fx.setPage(page.image, page.rect);
+          setPage(stg, page);
           document.documentElement.classList.add("is-talk-wave");
           speak();
           stg.face.show(true);
@@ -243,10 +252,17 @@ export function TalkModal() {
     const shut = async () => {
       if (busy || !dialog.open) return;
       busy = true;
-      cancelAnimationFrame(raf);
       video.pause();
-      const stg = waved ? gl : null;
+      let stg = waved ? gl : null;
       waved = false;
+      // A turned phone or a resized window lays the page out again under the
+      // modal, so its picture is taken again
+      if (stg && pictured !== windowSize()) {
+        const page = await snapshot().catch(() => null);
+        if (page) setPage(stg, page);
+        else stg = null;
+      }
+      cancelAnimationFrame(raf);
       try {
         if (stg) document.documentElement.classList.add("is-talk-wave");
         document.body.append(canvas);
